@@ -1,6 +1,6 @@
 """Local preview server that handles clean URLs like GitHub Pages does.
 
-/products serves products.html, /cart serves cart.html, and so on.
+/products serves products.html, and so on.
 Run from the project folder:
 
     python3 scripts/serve.py          (then open http://localhost:8000)

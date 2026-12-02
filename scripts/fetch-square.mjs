@@ -149,7 +149,7 @@ for (const item of items) {
   const variations = (d.variations || [])
     .filter((v) => !v.is_deleted && atLocation(v) && (v.item_variation_data || {}).sellable !== false)
     .map((v) => ({
-      id: v.id, // used by the cart to order this exact variation
+      id: v.id,
       name: (v.item_variation_data || {}).name || "",
       // Variable-priced items have no price and can't be ordered online
       price: (v.item_variation_data || {}).pricing_type === "VARIABLE_PRICING" ? null : money((v.item_variation_data || {}).price_money),

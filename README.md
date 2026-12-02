@@ -3,7 +3,9 @@
 Static site: plain HTML, CSS, and JavaScript. No build step.
 
 ## Edit content
-All shop details (hours, events, address, links) live in `js/shop.js`.
+All shop details (events, address, links) live in `js/shop.js`.
+Store hours aren't on the site: the "See our hours on Google" button opens the Google
+Business Profile (`mapUrl`), so keep hours up to date there.
 Empty values are hidden on the page.
 
 ## Products page (from Square)
@@ -48,67 +50,6 @@ The home page's "Featured" section shows items that have a custom attribute name
 
 If nothing appears, open the latest "Deploy site" run. The "Fetch products from
 Square" step lists the custom attribute names it found.
-
-## Online ordering (in-store pickup)
-Customers add items to a cart on the site, then pay on a Square-hosted checkout page.
-Orders appear in Square (Order Manager / POS) as pickup orders, sales tax is added by
-Square's tax rules, and stock is deducted when paid. No Square Online plan needed;
-Square's normal online card fees apply.
-
-How it fits together:
-- `js/cart.js` keeps the cart in the visitor's browser; `cart.html` collects the
-  pickup name/phone/email; `order-complete.html` is where Square sends them after paying.
-- `worker/checkout-worker.js` runs on Cloudflare Workers (free plan). It checks each
-  item against Square (still sold, fixed price, enough live stock), then creates the
-  Square checkout. It holds the Square token, so the token never reaches the browser.
-- Everything is off until `checkoutUrl` is set in `js/shop.js`.
-
-One-time setup:
-1. Create a free account at cloudflare.com.
-2. Workers & Pages > Create > Create Worker. Name it (e.g. `ndc-checkout`) and Deploy.
-3. Click "Edit code", replace everything with the contents of
-   `worker/checkout-worker.js`, and Deploy.
-4. In the worker: Settings > Variables and Secrets, add:
-   - `SQUARE_ACCESS_TOKEN`: type **Secret**, the same Square production token as the GitHub secret
-   - `SQUARE_LOCATION_ID`: type Text, from Square Dashboard > Settings > Locations
-   - `SITE_URL`: type Text, `https://www.nightanddaycards.com`
-5. Copy the worker's URL (like `https://ndc-checkout.<you>.workers.dev`) into
-   `checkoutUrl` in `js/shop.js`, commit, and push.
-6. Test: place a small real order, check it shows up in Square, then refund it from
-   the Square Dashboard.
-
-Turning online ordering on and off:
-- **Main switch:** `onlineOrdering` in `js/shop.js` (`true` / `false`). Off hides the
-  cart and "Add to cart" buttons, and the cart page shows `orderingPausedMessage`.
-  Saved carts are kept. Edit it on GitHub (open the file, click the pencil, commit);
-  the site updates in about a minute, though some visitors' browsers can keep the
-  old setting for up to 10 minutes.
-- **Instant stop:** in the Cloudflare worker, Settings > Variables and Secrets, set
-  `ORDERING_ENABLED` to `false` (then `true`, or delete it, to resume). Checkouts are
-  refused right away, even for people who already have the page open.
-
-To change the worker later, paste the updated file into the Cloudflare editor again.
-Items with a variable price in Square show "Available in store" and can't be ordered online.
-
-## Updating store hours (hidden page)
-
-Go to **www.nightanddaycards.com/update-hours** (not linked anywhere, and hidden from Google).
-Set each day's hours, add an optional note (e.g. "Closed Thanksgiving Day"), enter the password,
-and click **Save hours**. The home page shows the new hours right away, and they stay until you
-change them again. **Go back to regular hours** switches back to the hours in `js/shop.js`.
-
-The page is in a public repo, so anyone could find the address; the password is what protects it.
-Use a long one (four or more random words).
-
-One-time setup, in the Cloudflare dashboard (uses the same `ndc-checkout` worker):
-1. **Storage & Databases > KV > Create**, name it `ndc-hours`.
-2. The worker > **Settings > Bindings > Add > KV namespace**: variable name `HOURS`, namespace `ndc-hours`.
-3. The worker > **Settings > Variables and Secrets > Add**: type **Secret**, name `ADMIN_PASSWORD`,
-   value = your password (at least 12 characters).
-4. Paste the latest `worker/checkout-worker.js` into the worker's editor and click **Deploy**.
-
-Opening the worker's address in a browser shows `hoursStorage` and `adminPassword` as "set" when done.
-If the worker can't be reached, the home page shows the regular hours from `js/shop.js`.
 
 ## Instagram feed
 A GitHub Action (`.github/workflows/update-instagram.yml`) pulls the 6 latest posts

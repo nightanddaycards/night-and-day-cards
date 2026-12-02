@@ -1,6 +1,5 @@
 (function () {
   var s = window.SHOP || {};
-  var DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
   function $(id) { return document.getElementById(id); }
   function el(tag, text, cls) {
@@ -52,51 +51,8 @@
       .catch(function () { /* leave the section hidden */ });
   }
 
-  var now = new Date();
-  var today = DAYS[now.getDay()];
-  var hours = $("hours-list");
-
-  function addRow(label, value, isToday) {
-    var wrap = el("div", "", isToday ? "row today" : "row");
-    var dt = el("dt", label);
-    if (isToday) dt.appendChild(el("span", "Today", "badge"));
-    wrap.appendChild(dt);
-    wrap.appendChild(el("dd", value));
-    hours.appendChild(wrap);
-  }
-
-  function showHours(rows, note) {
-    hours.textContent = "";
-    rows.forEach(function (row) {
-      addRow(row[0], row[1], String(row[0]).toLowerCase() === today);
-    });
-    var n = $("hours-note");
-    n.textContent = note || "";
-    n.hidden = !note;
-    buildStructuredData(rows);
-  }
-
-  // Hours posted on the hidden /update-hours page (saved by the worker) replace the
-  // regular hours in shop.js. If they can't be loaded quickly, the regular hours show.
-  var shown = false;
-  function showRegular() { if (!shown) { shown = true; showHours(s.hours || []); } }
-  if (s.hoursUrl && window.fetch) {
-    var fallback = setTimeout(showRegular, 1500);
-    fetch(s.hoursUrl, { cache: "no-cache" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        clearTimeout(fallback);
-        if (data && Array.isArray(data.hours) && data.hours.length) {
-          shown = true;
-          showHours(data.hours, data.note);
-        } else {
-          showRegular();
-        }
-      })
-      .catch(function () { clearTimeout(fallback); showRegular(); });
-  } else {
-    showRegular();
-  }
+  // Hours live on Google (the business profile), so they're never out of date here.
+  setLink("hours-link", s.mapUrl);
 
   var events = $("events-list");
   var list = s.events || [];
@@ -186,32 +142,10 @@
 
   $("year").textContent = new Date().getFullYear();
 
-  // Structured data for Google (schema.org LocalBusiness), built from shop.js so
-  // hours, address and links stay in one place. Google reads JSON-LD added by script.
-  // Check it at https://search.google.com/test/rich-results
-  function to24(t, fallbackMeridiem) {
-    var m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(t.trim());
-    if (!m) return null;
-    var h = parseInt(m[1], 10) % 12;
-    var mer = (m[3] || fallbackMeridiem || "").toLowerCase();
-    if (!mer) return null;
-    if (mer === "pm") h += 12;
-    return String(h).padStart(2, "0") + ":" + (m[2] || "00");
-  }
-  var ldScript;
-  function buildStructuredData(hourRows) {
-    var specs = {};
-    hourRows.forEach(function (row) {
-      var parts = String(row[1]).split(/\s*[–-]\s*/);
-      if (parts.length !== 2) return; // "Closed" or anything unusual is skipped
-      var closeMer = (/(am|pm)\s*$/i.exec(parts[1]) || [])[1];
-      var opens = to24(parts[0], closeMer);
-      var closes = to24(parts[1]);
-      if (!opens || !closes) return;
-      var key = opens + "-" + closes;
-      if (!specs[key]) specs[key] = { "@type": "OpeningHoursSpecification", dayOfWeek: [], opens: opens, closes: closes };
-      specs[key].dayOfWeek.push(row[0]);
-    });
+  // Structured data for Google (schema.org LocalBusiness), built from shop.js so the
+  // address and links stay in one place. Hours are left out on purpose: Google uses the
+  // hours on the business profile. Check it at https://search.google.com/test/rich-results
+  (function buildStructuredData() {
     var addrLines = s.address || [];
     var cityLine = /^(.+?),\s*([A-Z]{2})\s+(\d{5})/.exec(addrLines[addrLines.length - 1] || "");
     var ld = {
@@ -233,15 +167,12 @@
         postalCode: cityLine[3],
         addressCountry: "US"
       } : undefined,
-      openingHoursSpecification: Object.keys(specs).map(function (k) { return specs[k]; }),
       sameAs: [s.facebookUrl, s.instagramUrl, s.discordUrl].filter(Boolean),
       knowsAbout: s.games && s.games.length ? s.games : undefined
     };
-    if (!ldScript) {
-      ldScript = document.createElement("script");
-      ldScript.type = "application/ld+json";
-      document.head.appendChild(ldScript);
-    }
+    var ldScript = document.createElement("script");
+    ldScript.type = "application/ld+json";
     ldScript.textContent = JSON.stringify(ld);
-  }
+    document.head.appendChild(ldScript);
+  })();
 })();

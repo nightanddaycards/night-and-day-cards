@@ -39,7 +39,6 @@
       <a href="#hours">Hours</a>
       <a href="#events">Events</a>
       <a href="#visit">Visit</a>
-      <a href="/cart" id="cart-link" class="cart-link" hidden>Cart <span id="cart-count" class="cart-count" hidden>0</span></a>
     </nav>
   </header>
 
@@ -89,8 +88,8 @@
             <h2 id="day-h">By day</h2>
           </div>
           <p class="lede" data-bind="dayBlurb"></p>
-          <dl id="hours-list" class="hours"></dl>
-          <p id="hours-note" class="hours-note" hidden></p>
+          <p class="hours-google">Our hours can change around holidays and events, so we keep them up to date on Google.</p>
+          <p><a id="hours-link" class="btn btn-dark" href="#" target="_blank" rel="noopener" hidden>See our hours on Google</a></p>
         </div>
       </section>
 
@@ -165,7 +164,6 @@
   </footer>
 
   <script src="js/shop.js"></script>
-  <script src="js/cart.js"></script>
   <script src="js/product-card.js"></script>
   <script src="js/main.js"></script>
 </body>
